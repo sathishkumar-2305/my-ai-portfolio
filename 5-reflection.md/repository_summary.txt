@@ -1,0 +1,241 @@
+==============================================================================
+REPOSITORY SUMMARY: my-ai-portfolio
+==============================================================================
+
+OVERVIEW
+--------
+"my-ai-portfolio" is a coursework portfolio for a Generative AI course. It is
+organised into four numbered folders, one per stage of the course:
+
+  1-prompt-templates/   Prompt-engineering tasks (Word files with screenshots)
+  2-ai-coding/          Small Jupyter notebooks using Hugging Face and tiktoken
+  3-productivity/       Notebooks that automate emails, slides and reports
+  4-ai-mini-project/    A working Streamlit app: MCQ Quiz Generator (AI-30)
+
+The root README.md contains only the title "my-ai-portfolio". The whole
+repository is about 2 MB and has 30 files. Most of that size is the Word files
+(screenshots) and the notebook outputs.
+
+
+==============================================================================
+1. 1-prompt-templates/   (prompt-engineering tasks)
+==============================================================================
+Contents: PROMPT TASK-1.docx, PROMPT TASK -2.docx, PROMPT TASK-3.docx, and an
+empty README.md.
+
+The .docx files contain no typed text. Each one holds two screenshots, and I
+read them with OCR. Together they compare how ChatGPT and Claude respond to
+the same prompt.
+
+  Task 1 - Role / audience / constraints prompt
+    Prompt: "You are a patient electronics teacher. Explain how a diode works.
+    Audience: second-year ECE students who know basic physics. Use 5 bullet
+    points and one analogy. Maximum 150 words; no jargon; if unsure, say so."
+    Screenshots: the ChatGPT answer and the Claude answer side by side.
+    Claude used the "one-way gate" analogy.
+
+  Task 2 - Classification prompt with a strict output format
+    Prompt: "Classify this feedback as Positive, Negative or Neutral.
+    Feedback: 'The lab computers were fast and the instructor was helpful.'
+    Return only the category."
+    Screenshots: ChatGPT and Claude responses.
+
+  Task 3 - Design / copy generation
+    Screenshots of two logistics-and-trading marketing pages for a company
+    called "Global Link Logistics & Trading". The tagline is "Connecting
+    Markets. Powering Global Trade." One page is a template with placeholders
+    such as [YOUR BUSINESS NAME], [YOUR PHONE NUMBER] and [YOUR EMAIL]. The
+    text reads "From source to shelf" and describes a 4-step process (tell us
+    what you need, we source and quote, we move it, delivered to you).
+
+
+==============================================================================
+2. 2-ai-coding/   (three small notebooks, all from Google Colab)
+==============================================================================
+The README.md and readme.md files are both empty. The notebooks carry "Open in
+Colab" badges that point to the GitHub repos "shyamganeshdurairaj/genaai" and
+"Giri-2412/genaai", so they were copied from course or classmate repos.
+
+  sentiment_ananalysis.ipynb   (the filename has a typo)
+    - Uses the Hugging Face transformers library.
+    - Runs the default sentiment-analysis pipeline (DistilBERT SST-2) on two
+      reviews.
+        "I loved this movie, it was fantastic!"            -> POSITIVE (1.0)
+        "The food was cold and the service was terrible."  -> NEGATIVE (1.0)
+    - Then runs GPT-2 text generation on "Dear customer, thank you for". The
+      output drifts off-topic and is incoherent, which shows that small
+      models are unreliable at generating text.
+
+  text.ipynb
+    - Runs GPT-2 greedy decoding (do_sample=False, seed 42) on the prompt
+      "the capital of india is" for 10 new tokens. It demonstrates how a
+      next-token predictor behaves.
+
+  tokenizer.ipynb
+    - Uses OpenAI's tiktoken library with the cl100k_base encoding.
+    - Compares how many tokens different text needs:
+        English sentence  25 characters ->  7 tokens
+        Long word         12 characters ->  5 tokens
+        Code              28 characters -> 10 tokens
+        Tamil word         7 characters -> 11 tokens
+        Tamil sentence    23 characters -> 34 tokens
+    - Takeaway: Tamil is split into raw bytes, so it costs far more tokens
+      per character than English. That means higher cost and less usable
+      context for Tamil text.
+
+
+==============================================================================
+3. 3-productivity/   (automation notebooks)
+==============================================================================
+Both README files are empty. The notebooks read local CSV files (students.csv,
+slides.csv, sales.csv). Those CSVs are NOT included in the repository, so the
+notebooks cannot be re-run as uploaded.
+
+  email_genrator.ipynb   (the filename has a typo)
+    - Reads students.csv with pandas and writes a personalised result email
+      for each student, using a rule on the marks:
+          marks >= 80  -> "Excellent work."
+          marks >= 60  -> "Good progress."
+          otherwise    -> "Please meet me for extra support."
+    - The output only prints "TO / SUBJECT / body" blocks and does not send
+      anything. Sample: Aarav (EEE, 59) gets the support message and Diya
+      (ECE, 79) gets "Good progress."
+
+  presentation_creation.ipynb
+    - Reads slides.csv and builds a PowerPoint (ai_productivity.pptx) with
+      python-pptx. It has a title slide, then one slide per row showing
+      Presenter, Duration and Status.
+    - Result: 13 slides, 65 total minutes, average word count 80.6.
+      Minutes per presenter: Arun 16, Divya 21, Karthik 8, Priya 20.
+
+  report_generator.ipynb
+    - Reads sales.csv (60 orders, July to December 2026) and computes
+      totals and pivots with pandas.
+    - Writes a text report (report.txt) and draws a bar chart of sales by
+      month and region with matplotlib.
+    - Result: total sales INR 4,172,600; average order value INR 69,543.33.
+        North  1,711,500  (best region)
+        West   1,018,100
+        South  1,011,500
+        East     431,500
+      The largest single order is ORD045 (10 laptops, INR 450,000, South,
+      Nov 2026).
+
+
+==============================================================================
+4. 4-ai-mini-project/   MCQ Quiz Generator from Question Bank (AI-30)
+==============================================================================
+This is the main project in the repository, and it is a real, working
+application built with Streamlit.
+
+Problem
+  Trainers need quizzes made from short, topic-wise facts.
+
+How it works (app.py)
+  1. The user uploads a CSV (or ticks "Use sample data"). The expected
+     columns are fact_id, subject, topic, fact and difficulty.
+  2. load_data() validates the CSV. It rejects an empty file, wrong columns
+     and a header-only file. It skips rows with an empty fact, a duplicate
+     fact_id or an invalid difficulty (Easy / Medium / Hard).
+  3. The user filters by Subject, then Topic, then Difficulty, and picks how
+     many questions to make (up to 10).
+  4. For each selected fact the app makes ONE Groq API call to the model
+     "openai/gpt-oss-20b" (reasoning_effort "low", 2000 max tokens). The
+     prompt asks for raw JSON with these keys: question, options (exactly 4),
+     answer, explanation (one line) and evidence (words copied from the fact).
+  5. validate() checks every reply in Python and rejects it with a reason if:
+       - the JSON is invalid or a key is missing
+       - there are not exactly 4 non-empty options, or there are duplicates
+       - the answer does not match exactly one option
+       - the explanation is not one line
+       - the evidence text is not found inside the source fact
+     This is the main anti-hallucination guard.
+  6. Accepted questions have their options shuffled.
+  7. The UI shows metrics (Generated / Accepted / Rejected / Rejection rate),
+     a table of rejected facts with reasons, and two tabs:
+       Preview     - questions, reveal-answer expanders, source fact, and a
+                     "Download LMS CSV" button (the CSV has 11 columns:
+                     fact_id, subject, topic, difficulty, question, option_a
+                     to option_d, correct_option, explanation)
+       Take Quiz   - radio buttons, a Submit button, and a score with
+                     feedback on each answer
+  8. Error handling covers Groq rate limits, authentication errors and other
+     API failures. A footer warns that a subject expert must review all
+     AI-generated questions.
+
+Other files
+  generate_data.py   Builds data/topic_facts.csv (82 facts) across
+                     DBMS (Keys, Normalization, Transactions, SQL), Operating
+                     Systems (Processes, Scheduling, Deadlock, Memory) and
+                     Networks (Models, Protocols, Addressing and Devices).
+                     It deliberately adds two contradicting facts under
+                     "Edge Test": "TCP is a connection-oriented protocol"
+                     (true) and "TCP is a connectionless protocol" (FALSE),
+                     to test how the app handles bad source data. It also
+                     includes a very short fact ("RAM is volatile.").
+  requirements.txt   streamlit, pandas, groq, python-dotenv
+  .env.example       Template for the GROQ_API_KEY
+  .gitignore         Ignores .env, .streamlit/secrets.toml and __pycache__/
+  DEPLOY.md          Step-by-step git commit plan and Streamlit Community
+                     Cloud deployment instructions (the key goes in Secrets)
+  test-log.md        A table of 10 planned tests (normal runs, difficulty
+                     filter, CSV download, short fact, contradicting TCP
+                     facts, empty file, wrong columns, header only). The
+                     Actual (Pass/Fail) column is still BLANK.
+  expert-review.md   A blank table for a subject expert to review 10 questions
+  README.md          Project documentation, with several sections still TODO
+
+
+==============================================================================
+STATUS: WHAT IS DONE AND WHAT IS MISSING
+==============================================================================
+Done
+  - The mini-project app code is complete and well structured.
+  - The dataset generator and the deployment guide are written.
+  - The notebooks in folders 2 and 3 have been run, and their outputs are
+    saved inside them.
+  - The prompt-task screenshots are collected.
+
+Missing or incomplete
+  1. The folder 4 README still has TODO items: test results summary,
+     improvement and re-test (v1 vs v2 rejection rate), responsible-AI
+     checks, and the live app link.
+  2. test-log.md and expert-review.md are empty templates.
+  3. The data/ folder and the prompts/ folder (prompts/prompts.md) that the
+     README and the app refer to are NOT in the zip. Without data/, the
+     "Use sample data" option in app.py will fail until you run
+     generate_data.py.
+  4. The CSV files used by the folder 3 notebooks (students.csv, slides.csv,
+     sales.csv) are missing.
+  5. The READMEs for the root, folder 1, folder 2 and folder 3 are empty.
+  6. The notebooks in folders 2 and 3 have no markdown explanations. Folder 2
+     notebooks were copied from other GitHub repos, so add your own
+     descriptions.
+  7. Typos in filenames: "sentiment_ananalysis.ipynb", "email_genrator.ipynb".
+     Also folders 2 and 3 each have both README.md and readme.md, which is a
+     duplicate and can cause problems on case-sensitive systems.
+
+
+==============================================================================
+SECURITY NOTE
+==============================================================================
+A file named ".env" is included in 4-ai-mini-project/. It is excluded by
+.gitignore, but it is inside the zip you uploaded. It appears to hold only a
+placeholder value (it starts with "your..."). Even so, before pushing to
+GitHub make sure .env is never committed, and if it ever held a real Groq key,
+rotate that key. Put the real key in Streamlit Secrets, as DEPLOY.md says.
+
+
+==============================================================================
+SUGGESTED NEXT STEPS
+==============================================================================
+  1. Run generate_data.py to create data/topic_facts.csv, and add the
+     prompts/ folder.
+  2. Run the 10 tests in test-log.md and record Pass or Fail for each.
+  3. Do the expert review of 10 generated questions.
+  4. Compare version 1 and version 2 of the prompt and record the rejection
+     rate in the README.
+  5. Deploy on Streamlit Community Cloud and add the live link.
+  6. Fill in the empty READMEs, add the missing CSV files, and fix the
+     filename typos.
+==============================================================================
